@@ -721,8 +721,8 @@ const ResultViewer = ({
   // Reorder columns to put row_key first if it exists
   const allColumns = Object.keys(tableData[0]);
   const columns = allColumns.includes("row_key")
-    ? ["row_key", ...allColumns.filter((col) => col !== "row_key")]
-    : allColumns;
+    ? ["row_key", ...allColumns.filter((col) => col !== "row_key" && !["hierarchy_level", "hierarchy_path", "is_expanded"].includes(col))]
+    : allColumns.filter(col => !["hierarchy_level", "hierarchy_path", "is_expanded"].includes(col));
 
   return (
     <Card>
@@ -1244,7 +1244,9 @@ const ResultViewer = ({
                                 "bg-blue-100 dark:bg-blue-900 font-bold sticky left-16 z-20"
                             )}
                           >
-                            <span className="font-semibold">{column}</span>
+                            <span className="font-semibold">
+                              {column === "row_key" ? "Group" : column}
+                            </span>
                           </TableHead>
                         ))}
                       </TableRow>
@@ -1290,7 +1292,10 @@ const ResultViewer = ({
                                           : "text-slate-700 dark:text-slate-300"
                                       }
                                     >
-                                      {String(value)}
+                                      {column === "row_key" 
+                                        ? String(value).split('|').join(' › ')
+                                        : String(value)
+                                      }
                                     </span>
                                   ) : (
                                     <span className="text-slate-400 dark:text-slate-500 italic">
