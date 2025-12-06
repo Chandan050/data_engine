@@ -589,13 +589,14 @@ const ResultViewer = ({
   const resetToRawData = async () => {
     if (!dataEngine) return;
 
-    setIsPivotMode(false);
-    setPivotConfig({
-      rowFields: [],
-      columnFields: [],
-      valueFields: [],
-      aggregationType: 'sum'
-    });
+    // Don't change isPivotMode - keep configuration UI visible
+    // setIsPivotMode(false); // Commented out
+    // setPivotConfig({ // Don't reset config either
+    //   rowFields: [],
+    //   columnFields: [],
+    //   valueFields: [],
+    //   aggregationType: 'sum'
+    // });
 
     setIsLoading(true);
     try {
@@ -837,6 +838,13 @@ const ResultViewer = ({
                     onClick={async () => {
                       if (isPivotMode) {
                         await resetToRawData();
+                        setIsPivotMode(false); // Exit pivot mode when viewing raw data
+                        setPivotConfig({
+                          rowFields: [],
+                          columnFields: [],
+                          valueFields: [],
+                          aggregationType: 'sum'
+                        }); // Clear pivot configuration
                       } else {
                         // If already in raw data mode but data might be stale, reload it
                         if (dataEngine && (!tableData || tableData.length === 0)) {
@@ -1186,7 +1194,7 @@ const ResultViewer = ({
                 </CardContent>
               </Card>
             )
-          ) : isPivotMode && schema && pivotConfig.rowFields.length === 0 && pivotConfig.columnFields.length === 0 && pivotConfig.valueFields.length === 0 ? (
+          ) : isPivotMode && schema && pivotConfig.valueFields.length === 0 ? (
             // Pivot mode active but no configuration selected - show configuration screen
             <Card>
               <CardHeader>
