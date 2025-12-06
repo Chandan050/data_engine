@@ -589,13 +589,14 @@ const ResultViewer = ({
   const resetToRawData = async () => {
     if (!dataEngine) return;
 
-    setIsPivotMode(false);
-    setPivotConfig({
-      rowFields: [],
-      columnFields: [],
-      valueFields: [],
-      aggregationType: 'sum'
-    });
+    // Don't change isPivotMode - keep configuration UI visible
+    // setIsPivotMode(false); // Commented out
+    // setPivotConfig({ // Don't reset config either
+    //   rowFields: [],
+    //   columnFields: [],
+    //   valueFields: [],
+    //   aggregationType: 'sum'
+    // });
 
     setIsLoading(true);
     try {
@@ -721,8 +722,8 @@ const ResultViewer = ({
   // Reorder columns to put row_key first if it exists
   const allColumns = Object.keys(tableData[0]);
   const columns = allColumns.includes("row_key")
-    ? ["row_key", ...allColumns.filter((col) => col !== "row_key")]
-    : allColumns;
+    ? ["row_key", ...allColumns.filter((col) => col !== "row_key" && !["hierarchy_level", "hierarchy_path", "is_expanded"].includes(col))]
+    : allColumns.filter(col => !["hierarchy_level", "hierarchy_path", "is_expanded"].includes(col));
 
   return (
     <Card>
@@ -837,6 +838,13 @@ const ResultViewer = ({
                     onClick={async () => {
                       if (isPivotMode) {
                         await resetToRawData();
+                        setIsPivotMode(false); // Exit pivot mode when viewing raw data
+                        setPivotConfig({
+                          rowFields: [],
+                          columnFields: [],
+                          valueFields: [],
+                          aggregationType: 'sum'
+                        }); // Clear pivot configuration
                       } else {
                         // If already in raw data mode but data might be stale, reload it
                         if (dataEngine && (!tableData || tableData.length === 0)) {
@@ -1186,7 +1194,7 @@ const ResultViewer = ({
                 </CardContent>
               </Card>
             )
-          ) : isPivotMode && schema && pivotConfig.rowFields.length === 0 && pivotConfig.columnFields.length === 0 && pivotConfig.valueFields.length === 0 ? (
+          ) : isPivotMode && schema && pivotConfig.valueFields.length === 0 ? (
             // Pivot mode active but no configuration selected - show configuration screen
             <Card>
               <CardHeader>
@@ -1244,7 +1252,9 @@ const ResultViewer = ({
                                 "bg-blue-100 dark:bg-blue-900 font-bold sticky left-16 z-20"
                             )}
                           >
-                            <span className="font-semibold">{column}</span>
+                            <span className="font-semibold">
+                              {column === "row_key" ? "Group" : column}
+                            </span>
                           </TableHead>
                         ))}
                       </TableRow>
@@ -1290,7 +1300,10 @@ const ResultViewer = ({
                                           : "text-slate-700 dark:text-slate-300"
                                       }
                                     >
-                                      {String(value)}
+                                      {column === "row_key" 
+                                        ? String(value).split('|').join(' › ')
+                                        : String(value)
+                                      }
                                     </span>
                                   ) : (
                                     <span className="text-slate-400 dark:text-slate-500 italic">
